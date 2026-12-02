@@ -92,3 +92,33 @@ textarea#input:focus { border-color: var(--accent); }
 #sendBtn:disabled { opacity: 0.5; cursor: default; }
 footer { text-align: center; font-size: 11px; color: var(--muted); padding: 8px 0 12px; }
 @media (max-width: 600px) { .msg { max-width: 88%; } }
+
+/* --- new feature styling --- */
+.header-btns { display: flex; gap: 8px; }
+.header-btns button, #micBtn {
+  background: transparent; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 8px;
+  padding: 8px 12px; cursor: pointer; font-size: 13px;
+}
+.header-btns button:hover, #micBtn:hover { background: rgba(63, 208, 201, 0.12); }
+#voiceBtn.on { background: var(--accent); color: #04222b; font-weight: 700; }
+#micBtn { font-size: 16px; padding: 0 14px; }
+#micBtn.listening { background: var(--accent-2); color: #04222b; border-color: var(--accent-2); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: 0.6; } }
+.copybtn {
+  display: block; margin-top: 6px;
+  background: transparent; color: var(--muted);
+  border: 1px solid #1b3a57; border-radius: 6px;
+  font-size: 11px; padding: 3px 8px; cursor: pointer;
+}
+.copybtn:hover { color: var(--accent); border-color: var(--accent); }
+.msg.bot .content a { color: var(--accent); }
+.msg pre {
+  background: #04101c; border: 1px solid #1b3a57; border-radius: 8px;
+  padding: 10px; overflow-x: auto; margin: 6px 0; font-size: 13px;
+}
+.msg code { background: #04101c; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+.msg pre code { padding: 0; background: transparent; }
+.msg.image { max-width: 80%; }
+.msg.image img { width: 100%; border-radius: 12px; cursor: pointer; display: block; }
+.msg.image img.loading { min-height: 240px; background: repeating-linear-gradient(45deg, #0b1e30, #0b1e30 20px, #0f2a42 20px, #0f2a42 40px); }

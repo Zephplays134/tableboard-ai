@@ -17,11 +17,16 @@
       <p>Cruise Ship Simulator · Project 2026 / 2027 · powered by an unlimited, keyless, free AI</p>
     </div>
   </div>
-  <button id="clearBtn" title="Start a new chat">New chat</button>
+  <div class="header-btns">
+    <button id="voiceBtn" title="Voice replies off">Voice</button>
+    <button id="exportBtn" title="Download this chat as a text file">Export</button>
+    <button id="clearBtn" title="Start a new chat">New chat</button>
+  </div>
 </header>
 <main id="chat"></main>
 <form id="composer">
-  <textarea id="input" rows="1" placeholder="Ask the Tableboard Studios AI anything..." autofocus></textarea>
+  <button id="micBtn" type="button" title="Speak your question">&#127908;</button>
+  <textarea id="input" rows="1" placeholder="Ask anything... or type /image plus an idea" autofocus></textarea>
   <button id="sendBtn" type="submit">Send</button>
 </form>
 <footer>Runs entirely in your browser. No account, no API key, no limits.</footer>
