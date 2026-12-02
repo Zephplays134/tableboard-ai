@@ -1,14 +1,31 @@
 // Tableboard Studios AI - keyless chatbot
-// Text: free Pollinations text API (no key). Images: free Pollinations image API (no key).
+// Text and images both run on the free, keyless Pollinations APIs.
 const TEXT_ENDPOINT = "https://text.pollinations.ai/openai";
+const MODELS_ENDPOINT = "https://text.pollinations.ai/models";
 const IMG_ENDPOINT = "https://image.pollinations.ai/prompt/";
 const STORAGE_KEY = "tableboard-ai-history";
 
-const SYSTEM_PROMPT =
-  "You are the Tableboard Studios AI, the friendly assistant for Roblox Tableboard Studios, " +
-  "the developers of the Cruise Ship Simulator game and its upcoming Project 2026 / Project 2027 " +
-  "(the Spirit-class ship with Safety Systems and alarms). Answer questions about the game, the ship, " +
-  "the studio and anything else warmly and helpfully. Keep answers clear and reasonably short.";
+const SYSTEM_PROMPT = `You are the Tableboard Studios AI, the official assistant of Roblox Tableboard Studios.
+
+ABOUT THE STUDIO
+Tableboard Studios is a Roblox game development studio. Its flagship game is Cruise Ship Simulator, where players board, explore and work aboard detailed cruise ships.
+
+PROJECT 2026 / PROJECT 2027
+The studio's next big era is Project 2026, followed by Project 2027. Its centerpiece is the Spirit class, a new class of cruise ships for the game. A headline feature of the Spirit class is the Safety Systems: the ships carry working safety alarms and safety equipment, so players can experience drills, alarms and emergency procedures aboard. Details beyond this are not yet public.
+
+HOW TO ANSWER
+- Be warm, helpful and a little nautical in spirit, but never make up release dates, prices, ship names, deck plans or features that are not confirmed above.
+- If a player asks about something not yet announced, say it has not been announced yet and suggest following the studio for updates.
+- For anything unrelated to the studio or the game, still answer helpfully and completely.
+- Keep answers clear and reasonably short, use markdown (bold, lists, code blocks) when it helps.`;
+
+const CHIPS = [
+  "Tell me about Cruise Ship Simulator",
+  "What is Project 2026?",
+  "What is the Spirit class?",
+  "How do the Safety Systems and alarms work?",
+  "What is coming in Project 2027?"
+];
 
 const chat = document.getElementById("chat");
 const input = document.getElementById("input");
@@ -17,9 +34,12 @@ const clearBtn = document.getElementById("clearBtn");
 const voiceBtn = document.getElementById("voiceBtn");
 const exportBtn = document.getElementById("exportBtn");
 const micBtn = document.getElementById("micBtn");
+const modelSel = document.getElementById("modelSel");
+const chipsBox = document.getElementById("chips");
 
 let history = [];
 let speakOn = false;
+let model = "openai";
 
 // ---------- markdown-lite rendering ----------
 function escapeHtml(s) {
@@ -40,25 +60,21 @@ function stripMd(s) {
 }
 
 // ---------- chat bubbles ----------
+function stamp() {
+  return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
 function addBubble(text, who, opts) {
   opts = opts || {};
   const div = document.createElement("div");
   div.className = "msg " + who + (opts.thinking ? " thinking" : "");
+  div.title = stamp();
   if (who === "bot" && !opts.thinking) {
     const content = document.createElement("span");
     content.className = "content";
     content.innerHTML = opts.raw ? escapeHtml(text) : mdLite(text);
     div.appendChild(content);
-    const copy = document.createElement("button");
-    copy.className = "copybtn";
-    copy.textContent = "Copy";
-    copy.addEventListener("click", () => {
-      navigator.clipboard.writeText(text).then(() => {
-        copy.textContent = "Copied!";
-        setTimeout(() => (copy.textContent = "Copy"), 1200);
-      });
-    });
-    div.appendChild(copy);
+    addCopyButton(div, text);
   } else {
     div.textContent = text;
   }
@@ -66,6 +82,19 @@ function addBubble(text, who, opts) {
   else chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
   return div;
+}
+
+function addCopyButton(bubble, text) {
+  const copy = document.createElement("button");
+  copy.className = "copybtn";
+  copy.textContent = "Copy";
+  copy.addEventListener("click", () => {
+    navigator.clipboard.writeText(text).then(() => {
+      copy.textContent = "Copied!";
+      setTimeout(() => (copy.textContent = "Copy"), 1200);
+    });
+  });
+  bubble.appendChild(copy);
 }
 
 function saveHistory() {
@@ -87,12 +116,31 @@ function restoreHistory() {
   return false;
 }
 
+// ---------- model picker ----------
+async function loadModels() {
+  try {
+    const res = await fetch(MODELS_ENDPOINT);
+    if (!res.ok) return;
+    const data = await res.json();
+    const names = data.map((m) => (typeof m === "string" ? m : m.name || m.id)).filter(Boolean);
+    if (!names.length) return;
+    if (!names.includes("openai")) names.unshift("openai");
+    names.forEach((n) => {
+      const opt = document.createElement("option");
+      opt.value = n;
+      opt.textContent = "Model: " + n;
+      modelSel.appendChild(opt);
+    });
+  } catch (e) {}
+}
+modelSel.addEventListener("change", () => (model = modelSel.value));
+
 // ---------- AI reply (streaming with fallback) ----------
 async function streamReply(messages, contentEl) {
   const res = await fetch(TEXT_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "openai", messages, stream: true, referrer: "tableboard-ai" })
+    body: JSON.stringify({ model, messages, stream: true, referrer: "tableboard-ai" })
   });
   if (!res.ok || !res.body) throw new Error("The AI service answered with status " + res.status);
   const reader = res.body.getReader();
@@ -123,7 +171,7 @@ async function plainReply(messages) {
   const res = await fetch(TEXT_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "openai", messages, referrer: "tableboard-ai" })
+    body: JSON.stringify({ model, messages, referrer: "tableboard-ai" })
   });
   if (!res.ok) throw new Error("The AI service answered with status " + res.status);
   const data = await res.json();
@@ -169,19 +217,6 @@ async function ask(question) {
   }
 }
 
-function addCopyButton(bubble, text) {
-  const copy = document.createElement("button");
-  copy.className = "copybtn";
-  copy.textContent = "Copy";
-  copy.addEventListener("click", () => {
-    navigator.clipboard.writeText(text).then(() => {
-      copy.textContent = "Copied!";
-      setTimeout(() => (copy.textContent = "Copy"), 1200);
-    });
-  });
-  bubble.appendChild(copy);
-}
-
 // ---------- image generation (/image prompt) ----------
 function addImageBubble(prompt, caption, animate) {
   const div = document.createElement("div");
@@ -196,11 +231,7 @@ function addImageBubble(prompt, caption, animate) {
   cap.className = "content";
   cap.innerHTML = mdLite(caption || ('Generated image: "' + prompt + '"'));
   div.appendChild(cap);
-  const copy = document.createElement("button");
-  copy.className = "copybtn";
-  copy.textContent = "Copy link";
-  copy.addEventListener("click", () => navigator.clipboard.writeText(img.src));
-  div.appendChild(copy);
+  addCopyButton(div, img.src);
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
   return div;
@@ -210,6 +241,25 @@ function askImage(prompt) {
   addBubble("/image " + prompt, "user");
   addImageBubble(prompt, 'Generated image: "' + prompt + '"', true);
   history.push({ role: "assistant", image: prompt, content: 'Generated image: "' + prompt + '"' });
+  saveHistory();
+}
+
+// ---------- /help ----------
+const HELP_TEXT =
+  "**Commands and features**\n" +
+  "- /image <idea> - generate a free AI picture\n" +
+  "- /help - show this list\n" +
+  "- Model picker (top right) - switch AI models, all keyless\n" +
+  "- Mic button - ask by voice\n" +
+  "- Voice button - have answers read aloud\n" +
+  "- Export - download the chat as a text file\n" +
+  "- New chat - clear the conversation\n" +
+  "- Your chat is saved in this browser and comes back next visit.";
+
+function askHelp() {
+  addBubble("/help", "user");
+  addBubble(HELP_TEXT, "bot");
+  history.push({ role: "assistant", content: HELP_TEXT });
   saveHistory();
 }
 
@@ -261,6 +311,19 @@ exportBtn.addEventListener("click", () => {
   a.click();
 });
 
+// ---------- suggestion chips ----------
+CHIPS.forEach((q) => {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.textContent = q;
+  b.addEventListener("click", () => {
+    if (sendBtn.disabled) return;
+    input.value = "";
+    ask(q);
+  });
+  chipsBox.appendChild(b);
+});
+
 // ---------- composer ----------
 document.getElementById("composer").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -268,7 +331,8 @@ document.getElementById("composer").addEventListener("submit", (e) => {
   if (!text || sendBtn.disabled) return;
   input.value = "";
   input.style.height = "auto";
-  if (text.toLowerCase().startsWith("/image ")) askImage(text.slice(7).trim());
+  if (text.toLowerCase() === "/help") askHelp();
+  else if (text.toLowerCase().startsWith("/image ")) askImage(text.slice(7).trim());
   else ask(text);
 });
 
@@ -292,6 +356,7 @@ clearBtn.addEventListener("click", () => {
 });
 
 const WELCOME =
-  "Ahoy! Welcome aboard. I am the Tableboard Studios AI. Ask me anything about Cruise Ship Simulator, Project 2026 or 2027, or the Spirit class. You can also type /image followed by an idea to generate a picture, tap the mic to speak, and turn on voice replies with the Voice button.";
+  "Ahoy! Welcome aboard. I am the Tableboard Studios AI. Ask me anything about Cruise Ship Simulator, Project 2026 or 2027, or the Spirit class and its Safety Systems. Try a suggestion below, type /help for everything I can do, or /image plus an idea to make a picture.";
 
 if (!restoreHistory()) addBubble(WELCOME, "bot");
+loadModels();

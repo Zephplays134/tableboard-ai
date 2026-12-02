@@ -122,3 +122,24 @@ footer { text-align: center; font-size: 11px; color: var(--muted); padding: 8px 
 .msg.image { max-width: 80%; }
 .msg.image img { width: 100%; border-radius: 12px; cursor: pointer; display: block; }
 .msg.image img.loading { min-height: 240px; background: repeating-linear-gradient(45deg, #0b1e30, #0b1e30 20px, #0f2a42 20px, #0f2a42 40px); }
+
+/* --- more details styling --- */
+#modelSel {
+  background: var(--panel-2); color: var(--accent);
+  border: 1px solid #1b3a57; border-radius: 8px;
+  padding: 7px 10px; font-size: 13px; cursor: pointer; outline: none;
+}
+#chips {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  padding: 0 20px 10px; overflow-x: auto;
+}
+.chip {
+  background: var(--panel); color: var(--muted);
+  border: 1px solid #1b3a57; border-radius: 999px;
+  padding: 7px 14px; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+}
+.chip:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 600px) {
+  .header-btns { flex-wrap: wrap; justify-content: flex-end; }
+  #modelSel { max-width: 130px; }
+}
